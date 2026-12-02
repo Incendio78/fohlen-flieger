@@ -59,7 +59,7 @@ class CargoGame extends QuizGame {
     this.p = { x: 160, y: 300, ang: 0, s: CARGO.CRUISE, alt: 1 };
     this.tgt = { x: 300, y: 300 };
     this.lives = 3; this.delivered = 0; this.right = 0; this.total = 0; this.coins = 0;
-    this.items = []; this.phase = 'free'; this.carry = false; this.drops = []; this.sel = null; this.reveal = false;
+    this.items = []; this.hint = ''; this.phase = 'free'; this.carry = false; this.drops = []; this.sel = null; this.reveal = false;
     this.el.querySelector('.q-text').textContent = 'Die Mrija ist startklar! Gleich kommt die erste Ladung.';
     this.el.querySelector('.q-meta').textContent = 'Antonow An-225 „Mrija“';
     this.feedback('Tippe auf (oder neben) eine Kiste bzw. einen Flughafen – die Mrija fliegt automatisch hin.', '');
@@ -70,7 +70,7 @@ class CargoGame extends QuizGame {
   }
   status() {
     const n = Math.min(this.delivered + 1, CARGO.DELIVERIES);
-    this.setStatus(`📦 Lieferung ${n} von ${CARGO.DELIVERIES} · noch ${CARGO.DELIVERIES - this.delivered} · ⛽ ${'■'.repeat(Math.max(0, this.lives))}${'□'.repeat(Math.max(0, 3 - this.lives))}`);
+    this.setStatus(`${this.hint ? this.hint + ' · ' : ''}Lieferung ${n} von ${CARGO.DELIVERIES} · noch ${CARGO.DELIVERIES - this.delivered} · ⛽ ${'■'.repeat(Math.max(0, this.lives))}${'□'.repeat(Math.max(0, 3 - this.lives))}`);
   }
 
   // Spread items over a jittered grid, away from the plane.
@@ -87,14 +87,14 @@ class CargoGame extends QuizGame {
     this.reveal = false; this.sel = null; this.phase = 'free';
     this.setQuestion(this.app.nextQuestion(4), 1.4);
     this.items = this.place('crate');
-    this.el.querySelector('.q-text').innerHTML = `📦 Hol die Kiste mit der richtigen Antwort: ${fracHtml(this.q.q)}`;
+    this.hint = '📦 Richtige Kiste holen';
     this.status();
   }
   newDelivery() {
     this.reveal = false; this.sel = null; this.phase = 'free';
     this.setQuestion(this.app.nextQuestion(3), 1.4);
     this.items = this.place('airport');
-    this.el.querySelector('.q-text').innerHTML = `🛬 Lande am Flughafen mit der richtigen Antwort: ${fracHtml(this.q.q)}`;
+    this.hint = '🛬 Am richtigen Flughafen landen';
     this.status();
   }
 

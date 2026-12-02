@@ -6,7 +6,7 @@ const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() +
 const DEFAULT_STATE = () => ({
   name: '', coins: 0, xp: 0, streak: 0,
   plane: 'beluga', planes: ['beluga'], cards: [],
-  subjects: { kopfrechnen: true, mathe: true, englisch: true, deutsch: true },
+  subjects: { kopfrechnen: true, mathe: true, englisch: true, deutsch: true, franzoesisch: true },
   disabled: [], focus: [], dailyGoal: 20,
   stats: {}, mistakes: [], lvl: {}, hist: {}, balls: 0, sprintDay: '',
   cup: { comp: 0, round: 0 }, trophies: [],
@@ -61,6 +61,18 @@ const App = {
       for (const k of ['englisch|tenses', 'englisch|negation']) if (!st.focus.includes(k)) st.focus.push(k);
       st.setup2 = true;
     }
+    // New topics (Französisch, Zinsen, Daten): only quarters up to now are switched on; parents unlock the rest.
+    if (!this.state.setup3) {
+      const st = this.state, now = currentQuarter();
+      for (const [k, q] of Object.entries(TOPIC_QUARTER)) {
+        if ((k.startsWith('franzoesisch|') || k === 'mathe|zinsen' || k === 'mathe|daten') && q > now && !st.disabled.includes(k)) st.disabled.push(k);
+      }
+      st.setup3 = true;
+    }
+    // at least two subjects must be active
+    const subs = Object.keys(this.state.subjects).filter(k => Questions.SUBJECTS[k] && !Questions.SUBJECTS[k].bonus);
+    if (subs.filter(k => this.state.subjects[k]).length < 2) subs.forEach(k => { this.state.subjects[k] = true; });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   },
   save() { localStorage.setItem(STORE_KEY, JSON.stringify(this.state)); },
 
@@ -375,7 +387,7 @@ const App = {
     el.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.sub;
       const on = Object.values(s.subjects).filter(Boolean).length;
-      if (s.subjects[k] && on === 1) return this.toast('Mindestens ein Fach muss an sein 😉');
+      if (s.subjects[k] && on <= 2) return this.toast('Mindestens zwei Fächer müssen an sein 😉');
       s.subjects[k] = !s.subjects[k]; this.save(); this.home();
     }));
     el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
@@ -402,8 +414,7 @@ const App = {
   hangar() {
     const s = this.state;
     const el = document.getElementById('screen-hangar');
-    const next = PLANES.find(x => !s.planes.includes(x.id));
-    el.innerHTML = `<h2>🛫 Hangar <small>Flugzeuge nacheinander freischalten. Größere Flugzeuge = mehr Taler pro richtiger Antwort (aber etwas schneller!)</small></h2>
+    el.innerHTML = `<h2>🛫 Hangar <small>Größere Flugzeuge = mehr Taler pro richtiger Antwort (aber etwas schneller!)</small></h2>
       <div class="grid">${PLANES.map(p => {
         const owned = s.planes.includes(p.id), sel = s.plane === p.id;
         return `<div class="plane-card ${owned ? 'owned' : ''} ${sel ? 'sel' : ''}">
@@ -414,9 +425,7 @@ const App = {
           <div class="row"><span>🪙 ×${p.mult}</span>
           ${sel ? '<button disabled>✔ Im Einsatz</button>'
             : owned ? `<button data-select="${p.id}">Auswählen</button>`
-              : next && next.id === p.id
-                ? `<button class="buy" data-buy="${p.id}" ${!this.canPay({ coins: p.price, balls: p.balls }) ? 'disabled' : ''}>Kaufen: ${this.costHtml({ coins: p.price, balls: p.balls })}</button>`
-                : `<button disabled>🔒 Erst ${PLANES[PLANES.indexOf(p) - 1].name}</button>`}</div>
+              : `<button class="buy" data-buy="${p.id}" ${!this.canPay({ coins: p.price, balls: p.balls }) ? 'disabled' : ''}>Kaufen: ${this.costHtml({ coins: p.price, balls: p.balls })}</button>`}</div>
         </div>`;
       }).join('')}</div>`;
     el.querySelectorAll('img[data-plane]').forEach(img => img.addEventListener('error', () => {
@@ -436,7 +445,7 @@ const App = {
     el.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
       const p = PLANES.find(x => x.id === b.dataset.buy);
       const cost = { coins: p.price, balls: p.balls };
-      if (!this.canPay(cost) || p !== PLANES.find(x => !s.planes.includes(x.id))) return;
+      if (!this.canPay(cost) || s.planes.includes(p.id)) return;
       this.pay(cost); s.planes.push(p.id); s.plane = p.id; this.save(); this.updateHud();
       Sound.buy(); this.toast(`🎉 ${p.name} gehört jetzt dir!`); this.hangar();
     }));
@@ -530,6 +539,16 @@ const App = {
       }), 0);
     });
   },
+  restore(text) {
+    let st;
+    try { st = JSON.parse(text); } catch (e) { return alert('Die Sicherung ist ungültig.'); }
+    if (!st || typeof st !== 'object' || typeof st.coins !== 'number' || !Array.isArray(st.cards)) return alert('Das ist keine Fohlen-&-Flieger-Sicherung.');
+    if (!confirm(`Spielstand von „${st.name || '?'}“ laden (${st.coins} Taler, ${st.cards.length} Karten)? Der aktuelle Stand wird ersetzt.`)) return;
+    if (!st.pin) st.pin = this.state.pin;
+    localStorage.setItem(STORE_KEY, JSON.stringify(st));
+    this.load(); this.save(); this.updateHud(); this.toast('✔ Spielstand geladen'); this.parents();
+  },
+
   pinGate(then) {
     if (!this.state.pin) return this.setPin(then);
     this.pinDialog('Eltern-Bereich', 'Bitte PIN eingeben:', pin => {
@@ -543,17 +562,20 @@ const App = {
     const el = document.getElementById('screen-parents');
     let totR = 0, totW = 0;
     const rows = Object.entries(Questions.SUBJECTS).filter(([, S]) => !S.bonus).map(([sub, S]) => {
-      const trs = Object.entries(S.topics).map(([t, label]) => {
+      const row = ([t, label]) => {
         const st = s.stats[`${sub}|${t}`] || { r: 0, w: 0 };
         totR += st.r; totW += st.w;
         const n = st.r + st.w, pct = n ? Math.round(100 * st.r / n) : null;
         const off = s.disabled.includes(`${sub}|${t}`);
         const lv = this.topicLevel(sub, t);
-        return `<tr><td><label><input type="checkbox" data-topic="${sub}|${t}" ${off ? '' : 'checked'}> ${label}</label></td>
+        return `<tr><td><label><input type="checkbox" data-topic="${sub}|${t}" data-q="${sub}|${TOPIC_QUARTER[`${sub}|${t}`] || 0}" ${off ? '' : 'checked'}> ${label}</label></td>
           <td><label title="Schwerpunkt: 3× häufiger"><input type="checkbox" data-focus="${sub}|${t}" ${s.focus.includes(`${sub}|${t}`) ? 'checked' : ''}> 🎯</label></td>
           <td>${lv ? '★'.repeat(lv) + '☆'.repeat((Questions.MAX_LEVEL[sub] || 3) - lv) : '–'}</td>
           <td>${n}</td><td>${pct === null ? '–' : `<div class="bar small ${pct < 60 ? 'warn' : ''}"><i style="width:${pct}%"></i></div> ${pct} %`}</td></tr>`;
-      }).join('');
+      };
+      const byQ = [0, 1, 2, 3, 4].map(q => Object.entries(S.topics).filter(([t]) => (TOPIC_QUARTER[`${sub}|${t}`] || 0) === q));
+      const trs = byQ.map((list, q) => list.length ? `<tr class="qhead"><td colspan="5">${QUARTER_NAMES[q]}${q === currentQuarter() ? ' ← jetzt' : ''}
+          <button data-qall="${sub}|${q}" data-on="1">alle an</button><button data-qall="${sub}|${q}" data-on="0">alle aus</button></td></tr>` + list.map(row).join('') : '').join('');
       return `<h3>${S.icon} ${S.label}</h3><table><tr><th>Thema (an/aus)</th><th>Schwerpunkt</th><th>Stufe</th><th>Fragen</th><th>richtig</th></tr>${trs}</table>`;
     }).join('');
     const cup = this.cupInfo();
@@ -571,6 +593,18 @@ const App = {
         <label class="check"><input id="p-fun" type="checkbox" ${s.funQuiz !== false ? 'checked' : ''}> ⚽ Fußball-Quizfragen einstreuen (ca. jede 10. Frage, nur zum Spaß)</label>
       </div>
       <div class="panel">${rows}</div>
+      <div class="panel">
+        <h3>💾 Spielstand sichern & laden</h3>
+        <p class="hint">Der Spielstand liegt nur in Chrome auf diesem Gerät. Sicherung als Datei (landet im Ordner „Downloads“) oder als Text-Code zum Kopieren,
+        z. B. in eine Nachricht oder E-Mail an dich selbst. Laden ersetzt den aktuellen Spielstand.</p>
+        <div class="actions">
+          <button id="b-save">💾 Als Datei speichern</button>
+          <label class="filebtn">📂 Aus Datei laden<input id="b-file" type="file" accept=".json,application/json" hidden></label>
+          <button id="b-code">📋 Code erzeugen & kopieren</button>
+          <button id="b-load">⤴ Code laden</button>
+        </div>
+        <textarea id="b-text" rows="3" placeholder="Hier erscheint der Code – oder einen Code zum Laden einfügen"></textarea>
+      </div>
       <div class="panel actions">
         <button id="p-save" class="primary">💾 Speichern</button>
         <button id="p-clear-mistakes">Fehlerliste leeren</button>
@@ -586,6 +620,34 @@ const App = {
       this.save(); this.updateHud(); this.toast('Gespeichert ✔'); this.parents();
     });
     el.querySelector('#p-pin').addEventListener('click', () => this.setPin());
+    el.querySelectorAll('[data-qall]').forEach(b => b.addEventListener('click', () => {
+      el.querySelectorAll(`[data-q="${b.dataset.qall}"]`).forEach(c => { c.checked = b.dataset.on === '1'; });
+      this.toast('Noch „Speichern“ drücken ✔');
+    }));
+    // ---- backup / restore
+    el.querySelector('#b-save').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(this.state)], { type: 'application/json' });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `fohlen-flieger-${todayStr()}.json` });
+      document.body.appendChild(a); a.click(); a.remove();
+      this.toast('💾 Datei gespeichert (Ordner „Downloads“)');
+    });
+    el.querySelector('#b-file').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      f.text().then(t => this.restore(t)).catch(() => alert('Datei konnte nicht gelesen werden.'));
+    });
+    el.querySelector('#b-code').addEventListener('click', () => {
+      const ta = el.querySelector('#b-text');
+      ta.value = btoa(unescape(encodeURIComponent(JSON.stringify(this.state))));
+      ta.select();
+      if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => this.toast('📋 Code kopiert')).catch(() => {});
+    });
+    el.querySelector('#b-load').addEventListener('click', () => {
+      const v = el.querySelector('#b-text').value.trim();
+      if (!v) return;
+      let t = v;
+      if (!v.startsWith('{')) { try { t = decodeURIComponent(escape(atob(v))); } catch (e) { return alert('Der Code ist ungültig.'); } }
+      this.restore(t);
+    });
     el.querySelector('#p-clear-mistakes').addEventListener('click', () => { s.mistakes = []; this.save(); this.parents(); });
     el.querySelector('#p-reset').addEventListener('click', () => {
       if (!confirm('Wirklich ALLES zurücksetzen (Taler, Flugzeuge, Karten, Pokale, Statistik)?')) return;

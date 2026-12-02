@@ -8,19 +8,25 @@ class FlightGame {
     this.el = document.getElementById('screen-flight');
     this.stage = new Stage(document.getElementById('flight-canvas'), 1000, 600, { fitHeight: true });
     const cv = this.stage.canvas;
-    const setY = e => { if (this.running) this.plane.ty = Math.max(40, Math.min(560, this.stage.toLogical(e).y)); };
-    cv.addEventListener('pointerdown', e => { Sound.init(); cv.setPointerCapture(e.pointerId); setY(e); this.boost(); });
+    // Normal steering follows the pointer. A tap ON an answer card locks that lane and accelerates;
+    // after that no further steering is possible until the gate is passed.
+    const setY = e => { if (this.running && !this.locked()) this.plane.ty = Math.max(40, Math.min(560, this.stage.toLogical(e).y)); };
+    cv.addEventListener('pointerdown', e => {
+      Sound.init(); cv.setPointerCapture(e.pointerId);
+      const p = this.stage.toLogical(e), g = this.gate;
+      if (this.running && !this.paused && g && !g.resolved && g.lock === undefined && Math.abs(p.x - g.x) <= 140) this.pick(this.laneAt(p.y));
+      else setY(e);
+    });
     cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) setY(e); });
     window.addEventListener('keydown', e => {
       if (this.running && this.holding && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.release(); return; }
-      if (!this.running || !this.gate) return;
+      if (!this.running || !this.gate || this.locked()) return;
       const n = this.gate.lanes.length;
       const cur = this.laneAt(this.plane.ty);
       let lane = null;
       if (e.key === 'ArrowUp' || e.key === 'w') lane = Math.max(0, cur - 1);
       if (e.key === 'ArrowDown' || e.key === 's') lane = Math.min(n - 1, cur + 1);
-      if (e.key >= '1' && e.key <= String(n)) { lane = +e.key - 1; this.plane.ty = this.laneCenter(lane, n); this.boost(); }
-      if (e.key === 'Enter') this.boost();
+      if (e.key >= '1' && e.key <= String(n)) { this.pick(+e.key - 1); return; }
       if (e.key === 'p') this.togglePause();
       if (lane !== null) { this.plane.ty = this.laneCenter(lane, n); e.preventDefault(); }
     });
@@ -45,7 +51,7 @@ class FlightGame {
     this.el.querySelector('.q-text').style.visibility = '';
     this.el.querySelector('.q-text').textContent = 'Bereit zum Start … ✈️';
     this.el.querySelector('.q-meta').textContent = p.name;
-    this.setFeedback('Tippe/ziehe auf dem Bild – oder nutze ↑ ↓ – um durch das richtige Tor zu fliegen.', '');
+    this.setFeedback('Steuern: Finger/Maus hoch und runter (oder ↑ ↓). Tipp direkt auf eine Antwortkarte (oder 1–3) = Vollgas dorthin.', '');
     this.status();
     this.t = performance.now();
     requestAnimationFrame(ts => this.loop(ts));
@@ -59,6 +65,14 @@ class FlightGame {
   }
 
   // A tap on an answer = decision made: the gate rushes in (about 0.7 s) instead of a long wait.
+  locked() { return !!(this.gate && !this.gate.resolved && this.gate.lock !== undefined); }
+  pick(lane) {
+    const g = this.gate;
+    if (!g || g.resolved || g.lock !== undefined) return;
+    g.lock = lane;
+    this.plane.ty = this.laneCenter(lane, g.lanes.length);
+    this.boost();
+  }
   boost() {
     const g = this.gate;
     if (!this.running || this.paused || !g || g.resolved) return;
@@ -112,7 +126,8 @@ class FlightGame {
   resolveGate() {
     const g = this.gate;
     g.resolved = true;
-    const lane = this.laneAt(this.plane.y);
+    const lane = g.lock !== undefined ? g.lock : this.laneAt(this.plane.y);
+    if (g.lock !== undefined) this.plane.y = this.plane.ty;
     g.hit = lane;
     const ok = lane === g.q.answer;
     this.total++;
@@ -248,6 +263,7 @@ class FlightGame {
         const y = top + i * h;
         let col = colors[i % 3];
         if (g.resolved) col = i === g.q.answer ? '#18a957' : i === g.hit ? '#d33' : '#888';
+        else if (g.lock !== undefined) col = i === g.lock ? '#ffc400' : '#bbb';
         ctx.globalAlpha = g.resolved ? 0.55 : 0.85;
         Draw.rr(ctx, g.x - 130, y + 10, 260, h - 20, 26);
         ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();

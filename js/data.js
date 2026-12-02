@@ -86,3 +86,22 @@ const RANKS = ['Bambini', 'F-Jugend', 'E-Jugend', 'D-Jugend', 'C-Jugend', 'B-Jug
 const PILOT_RANKS = ['Flugschüler', 'Segelflieger', 'Privatpilot', 'Co-Pilot Kurzstrecke', 'Kapitän Kurzstrecke',
   'Co-Pilot Mittelstrecke', 'Kapitän Mittelstrecke', 'Co-Pilot Langstrecke', 'Kapitän Langstrecke',
   'Fracht-Kapitän', 'Testpilot', 'Chefpilot', 'Flieger-Legende'];
+
+// Rough school-year quarter per topic (1 = Aug–Okt, 2 = Nov–Jan, 3 = Feb–Apr, 4 = Mai–Jul); 0 = Wiederholung/immer.
+const TOPIC_QUARTER = {
+  'kopfrechnen|einmaleins': 0, 'kopfrechnen|plusminus': 0, 'kopfrechnen|geteilt': 0, 'kopfrechnen|punktstrich': 0,
+  'mathe|brueche': 0, 'mathe|zuordnung': 1, 'mathe|prozent': 1, 'mathe|zinsen': 2, 'mathe|rational': 2,
+  'mathe|terme': 3, 'mathe|gleichungen': 3, 'mathe|winkel': 4, 'mathe|daten': 4,
+  'englisch|verbs': 1, 'englisch|tenses': 1, 'englisch|negation': 1, 'englisch|perfprog': 2, 'englisch|future': 2,
+  'englisch|compare': 2, 'englisch|adverbs': 2, 'englisch|quantity': 2, 'englisch|if1': 3, 'englisch|if2': 3,
+  'englisch|grammar': 3, 'englisch|somebody': 3, 'englisch|reflexive': 4, 'englisch|tags': 4, 'englisch|passive': 4,
+  'deutsch|wortarten': 1, 'deutsch|tempus': 1, 'deutsch|rechtschreibung': 1, 'deutsch|satzglieder': 1,
+  'deutsch|attribute': 2, 'deutsch|komma': 2, 'deutsch|saetze': 2, 'deutsch|dassdas': 2,
+  'deutsch|passiv': 3, 'deutsch|stilmittel': 3, 'deutsch|indirekt': 4,
+  'franzoesisch|etre': 1, 'franzoesisch|articles': 1, 'franzoesisch|er': 1, 'franzoesisch|nombres': 1,
+  'franzoesisch|avoir': 2, 'franzoesisch|possessifs': 2, 'franzoesisch|negation': 2, 'franzoesisch|questions': 2,
+  'franzoesisch|allerfaire': 3, 'franzoesisch|heure': 3, 'franzoesisch|futur': 3, 'franzoesisch|nombres2': 3,
+  'franzoesisch|adjectifs': 4, 'franzoesisch|verbes': 4, 'franzoesisch|partitif': 4,
+};
+const QUARTER_NAMES = ['Wiederholung (immer)', '1. Quartal (Aug–Okt)', '2. Quartal (Nov–Jan)', '3. Quartal (Feb–Apr)', '4. Quartal (Mai–Jul)'];
+function currentQuarter(d = new Date()) { return [2, 3, 3, 3, 4, 4, 4, 1, 1, 1, 2, 2][d.getMonth()]; }

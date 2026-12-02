@@ -1,6 +1,6 @@
 # Fohlen & Flieger ⚽✈️
 
-Lernspiel für Gymnasium Klasse 7 (Mathe, Englisch, Deutsch) – reines HTML5/JavaScript, keine Abhängigkeiten.
+Lernspiel für Gymnasium Klasse 7 (Kopfrechnen, Mathe, Englisch, Deutsch, Französisch) – reines HTML5/JavaScript, keine Abhängigkeiten.
 
 ## Starten (Laptop)
 
@@ -38,3 +38,12 @@ Fortschritt wird lokal im Browser gespeichert (`localStorage`).
 ## Tablet (geplant)
 
 Die App ist eine PWA (`manifest.webmanifest`, `sw.js`): über HTTPS gehostet (z. B. GitHub Pages) kann sie in Chrome auf Android per „Zum Startbildschirm hinzufügen“ installiert werden und läuft danach offline. Alternativ lässt sie sich als APK verpacken.
+
+## Themen nach Quartalen
+
+Alle Themen der 7. Klasse sind eingebaut und im Eltern-Bereich grob nach Schulquartalen gruppiert (`TOPIC_QUARTER` in `js/data.js`).
+Neue Themen späterer Quartale sind zunächst aus und können dort nach und nach eingeschaltet werden. Französisch orientiert sich an *À plus! 1* (`js/franzoesisch.js`).
+
+## Spielstand sichern
+
+Eltern-Bereich → „Spielstand sichern & laden“: als Datei (Ordner „Downloads“) oder als Text-Code zum Kopieren.

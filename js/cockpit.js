@@ -50,7 +50,9 @@ class CockpitGame extends QuizGame {
     this.setQuestion(q, 0.9 / this.speedF);
     // curves: the next gate is alternately (mostly) on the left or right
     this.side = Math.random() < 0.75 ? -(this.side || 1) : (this.side || 1);
-    const offX = this.side * (0.3 + Math.random() * 0.9);
+    // gentle curves: at most ±0.25 from the current course, so the whole gate is visible between the window pillars
+    if (Math.abs(this.aim.x) > 0.9) this.side = -Math.sign(this.aim.x); // near the edge: curve back to the middle
+    const offX = Math.max(-1.29, Math.min(1.29, this.aim.x + this.side * (0.08 + Math.random() * 0.17)));
     this.gate = { q, offX, offY: (Math.random() - 0.5) * 0.25, d: CK.D0, resolved: false, hit: -1, boost: null };
     this.status();
   }

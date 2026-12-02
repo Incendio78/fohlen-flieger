@@ -28,7 +28,7 @@ class PassGame extends QuizGame {
   }
   status() {
     const min = Math.min(90, Math.round(this.asked * 90 / PASS_QUESTIONS));
-    this.setStatus(`⚽ BMG ${this.score.me} : ${this.score.opp} ${this.opp.short} · ${min}' · Frage ${Math.max(1, this.asked)} von ${PASS_QUESTIONS} · Pässe ${this.passes}/3`);
+    this.setStatus(`${this.hint ? this.hint + ' · ' : ''}BMG ${this.score.me} : ${this.score.opp} ${this.opp.short} · ${min}' · Frage ${Math.max(1, this.asked)} von ${PASS_QUESTIONS} · Pässe ${this.passes}/3`);
   }
 
   formation(shift, jitter = 0.04) {
@@ -69,13 +69,13 @@ class PassGame extends QuizGame {
       this.offerForward();
       this.clearLanes();
       this.setQuestion(q, 1.1);
-      this.el.querySelector('.q-text').innerHTML = `⚽ Pass zum Mitspieler mit der richtigen Antwort: ${fracHtml(q.q)}`;
+      this.hint = '⚽ Pass zum richtigen Mitspieler';
     } else {
       const c = this.theirs[this.carrier];
       const ys = Questions.U.shuffle([0.18, 0.4, 0.62, 0.84]);
       this.spaces = q.choices.map((text, i) => ({ text, x: Math.max(0.12, c.x - 0.16 - (i % 2) * 0.1), y: ys[i] }));
       this.setQuestion(q, 1.1);
-      this.el.querySelector('.q-text').innerHTML = `🛡️ Hol dir den Ball! Lauf in den Raum mit der richtigen Antwort: ${fracHtml(q.q)}`;
+      this.hint = '🛡️ Ball holen: in den richtigen Raum laufen';
     }
     this.status();
   }

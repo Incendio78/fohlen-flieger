@@ -1,5 +1,5 @@
 // Offline cache: bump VERSION after changing any file so tablets pick up the update.
-const VERSION = 'ff-v11';
+const VERSION = 'ff-v12';
 const FILES = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const FILES = [
   './js/questions.js',
   './js/content.js',
   './js/fussball.js',
+  './js/franzoesisch.js',
   './js/data.js',
   './js/audio.js',
   './js/draw.js',
