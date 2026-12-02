@@ -98,7 +98,7 @@ const TOPIC_QUARTER = {
   'deutsch|wortarten': 1, 'deutsch|tempus': 1, 'deutsch|rechtschreibung': 1, 'deutsch|satzglieder': 1,
   'deutsch|attribute': 2, 'deutsch|komma': 2, 'deutsch|saetze': 2, 'deutsch|dassdas': 2,
   'deutsch|passiv': 3, 'deutsch|stilmittel': 3, 'deutsch|indirekt': 4,
-  'franzoesisch|etre': 1, 'franzoesisch|articles': 1, 'franzoesisch|er': 1, 'franzoesisch|nombres': 1,
+  'franzoesisch|etre': 1, 'franzoesisch|articles': 1, 'franzoesisch|er': 1, 'franzoesisch|nombres': 1, 'franzoesisch|nombres3': 2,
   'franzoesisch|avoir': 2, 'franzoesisch|possessifs': 2, 'franzoesisch|negation': 2, 'franzoesisch|questions': 2,
   'franzoesisch|allerfaire': 3, 'franzoesisch|heure': 3, 'franzoesisch|futur': 3, 'franzoesisch|nombres2': 3,
   'franzoesisch|adjectifs': 4, 'franzoesisch|verbes': 4, 'franzoesisch|partitif': 4,

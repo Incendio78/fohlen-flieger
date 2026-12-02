@@ -69,6 +69,11 @@ const App = {
       }
       st.setup3 = true;
     }
+    // Zahlen 21–69 split off from 0–69: off until switched on by parents.
+    if (!this.state.setup4) {
+      if (!this.state.disabled.includes('franzoesisch|nombres3')) this.state.disabled.push('franzoesisch|nombres3');
+      this.state.setup4 = true;
+    }
     // at least two subjects must be active
     const subs = Object.keys(this.state.subjects).filter(k => Questions.SUBJECTS[k] && !Questions.SUBJECTS[k].bonus);
     if (subs.filter(k => this.state.subjects[k]).length < 2) subs.forEach(k => { this.state.subjects[k] = true; });

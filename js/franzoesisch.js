@@ -174,7 +174,8 @@
     if (Math.random() < 0.5) return fr(topic, `Wie schreibt man ${n} auf Französisch?`, nw(n), shuffle(near).map(nw), ex);
     return fr(topic, `Welche Zahl ist „${nw(n)}“?`, String(n), shuffle(near).map(String), ex);
   }
-  FR.nombres = () => numQ('nombres', 0, 69);
+  FR.nombres = () => numQ('nombres', 0, 20);
+  FR.nombres3 = () => numQ('nombres3', 21, 69);
   FR.nombres2 = () => numQ('nombres2', 70, 100);
 
   // ---------- time and days
@@ -269,7 +270,7 @@
 
   SUBJECTS.franzoesisch = {
     label: 'Französisch', icon: '🇫🇷', gen: FR, topics: {
-      etre: 'être', articles: 'Artikel (le/la/l\'/les, un/une/des)', er: 'Verben auf -er', nombres: 'Zahlen 0–69',
+      etre: 'être', articles: 'Artikel (le/la/l\'/les, un/une/des)', er: 'Verben auf -er', nombres: 'Zahlen 0–20', nombres3: 'Zahlen 21–69',
       avoir: 'avoir', possessifs: 'mon/ma/mes …', negation: 'Verneinung ne … pas', questions: 'Fragewörter',
       allerfaire: 'aller, faire, au/à la', heure: 'Uhrzeit & Wochentage', futur: 'Futur composé', nombres2: 'Zahlen 70–100',
       adjectifs: 'Adjektive (Angleichung)', verbes: 'prendre, vouloir, pouvoir', partitif: 'du, de la, des',
